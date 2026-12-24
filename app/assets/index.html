@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Myriad Scroll Gu</title>
+<style>
+:root{--bg:#edf0ec;--card:#fff;--ink:#17201c;--mut:#57635c;--line:#d3dad4;--acc:#1f5f4a;--on:#fff;color-scheme:light}
+[data-theme=dark]{--bg:#131816;--card:#1d2421;--ink:#e6ebe7;--mut:#9caba2;--line:#333e39;--acc:#7cc4a6;--on:#0e1512;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+.wrap{max-width:1000px;margin:auto;padding:16px}
+h1,h2,.t{font-family:"Iowan Old Style",Palatino,Georgia,serif}
+h1{margin:8px 0;font-size:2rem}h2{margin:28px 0 8px}
+header,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}header h1{margin-right:auto}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.panel,details.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+#shelf{display:flex;align-items:flex-end;gap:2px;height:84px;border-bottom:5px solid var(--mut);margin:12px 0}
+#shelf button{flex:1;min-width:0;padding:0;border:2px solid var(--c);border-radius:2px 2px 0 0;background:transparent}
+#shelf button.done{background:var(--c)}
+progress{width:100%;height:10px;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-left:10px solid var(--c);border-radius:4px 8px 8px 4px;padding:12px 14px}
+.card p{margin:8px 0}.meta,.note{color:var(--mut);font-size:.87rem}
+.t,.a{width:100%;border-color:transparent;padding:2px 0;background:transparent}.t{font-size:1.25rem;font-weight:700}
+.t:hover,.a:hover{border-bottom-color:var(--line)}
+textarea{width:100%;min-height:70px}label{display:block;margin:6px 0}
+#weeks{max-height:360px;overflow:auto;padding-left:0;list-style:none}#weeks li{padding:5px 0;border-bottom:1px solid var(--line)}
+[hidden]{display:none!important}
+
+:root{--bg:#e4ebe8;--card:#f8fbfa;--ink:#132329;--mut:#4d6166;--line:#bfd0cc;--acc:#0f6b62;--on:#fff}
+[data-theme=dark]{--bg:#0b161d;--card:#132530;--ink:#dcebe6;--mut:#94b0ad;--line:#2b4650;--acc:#6fd3b4;--on:#06131a}
+body{font-family:"Iowan Old Style",Palatino,Georgia,serif}h1,h2{color:var(--acc)}h2 small{color:var(--mut);font-size:.65em}
+.panel,.card{box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--line)}
+#orb{width:110px;height:110px;flex:none;margin:6px 16px 6px 6px;border-radius:50%;border:4px double var(--ess);background:linear-gradient(to top,var(--ess) var(--fill),transparent var(--fill));box-shadow:0 0 24px var(--ess)}
+#shelf button.done{box-shadow:0 0 10px var(--c)}.gu,#boom{color:var(--acc);font-weight:700}
+#cam,#gal{flex:1;background:var(--acc);color:var(--on);font-weight:700}button:disabled{opacity:.5}ol,ul{overflow-wrap:anywhere}
+</style></head><body><div class="wrap">
+<header><h1>Myriad Scroll Gu</h1>
+<button id="theme">Light / dark</button><button id="exp">Export JSON</button><button id="imp">Import JSON</button><input type="file" id="file" accept=".json" hidden></header>
+<p id="warn" class="panel" hidden>This browser view can’t save. Download the file and open it in your browser, and use Export JSON as a backup.</p>
+<div class="panel"><h2>Scan your books</h2><div class="row"><button id="cam">Take photo</button><button id="gal">Choose image</button></div>
+<label><input type="checkbox" id="fresh"> Start a fresh library</label><input type="file" id="camf" accept="image/*" capture="environment" hidden><input type="file" id="galf" accept="image/*" hidden>
+<p id="msg" role="status">Works offline. Use a clear, well-lit photo. A scan takes a few minutes.</p><div id="maybe" class="row"></div></div>
+<details class="panel"><summary id="chk">Check your list</summary><p>Fix any title or author on its card.</p><ol id="list"></ol></details>
+<div class="panel row"><div id="orb" aria-hidden="true"></div><div><h2 id="rank"></h2><div id="ess"></div><b id="boom" role="status"></b></div></div>
+<div class="panel"><div id="shelf" aria-label="Books in reading order"></div>
+<div class="stats" id="stats"></div><p class="meta">Each spine is a Gu. Completed or skimmed books light up.</p>
+<label>Daily cultivation (reading minutes) <input type="number" id="min" min="5" max="300" style="width:90px"></label><b id="finish"></b>
+<details><summary>Week-by-week timeline (remaining books, from today)</summary><ul id="weeks"></ul></details></div>
+<details class="panel"><summary>Killer moves (overlaps and pairings)</summary><ul id="pairs"></ul></details>
+<div class="panel"><input id="q" type="search" placeholder="Search title, author or idea" style="width:100%"><div id="filters"></div></div>
+<main id="main"></main></div>
+<script src="ocr/ort.wasm.min.js"></script><script src="ocr/scan.js"></script><script src="catalogue.js"></script><script src="match.js"></script>
+<script>
+let B=[],PAIRS=[];
+const K='shelfRoadmap.v1',ST=['Not Started','Reading','Completed','Skimmed'],PH=['Foundation','Execution','Mastery'],DF={L:'Light',M:'Medium',D:'Dense'};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={min:30,theme:'',b:{},lib:[]},F={p:'All',s:'All',d:'All'};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch(e){$('#warn').hidden=false}
+const g=n=>S.b[n]||(S.b[n]={}),status=n=>g(n).s||ST[0],done=b=>['Completed','Skimmed'].includes(status(b.n)),T=b=>g(b.n).t??b.t,A=b=>g(b.n).a??b.a;
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$('#warn').hidden=false}}
+const date=d=>{const x=new Date();x.setDate(x.getDate()+d);return x.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const days=(b,m)=>Math.ceil(b.h*60/m);
+const SL=['Unrefined (not started)','Refining (reading)','Refined (completed)','Glimpsed (skimmed)'],NEED=[0,3,7,11,15,19,23,27,31];
+const ESS=[['Green copper primeval','#4f9d69'],['Red steel primeval','#c4554d'],['White silver primeval','#aebbc4'],['Yellow gold primeval','#d9a92e'],['Purple crystal primeval','#9b6bd6'],['Green grape immortal','#83bf4f'],['Red date immortal','#c0443a'],['White litchi immortal','#cdbfae'],['Yellow apricot immortal','#ee9a2c']];
+let last=0;
+function cultivate(){
+const d=B.filter(done).length,v=B.length?d/B.length*8:0,k=1+Math.floor(v),f=k==9?1:v%1,next=k<9;
+$('#orb').style.cssText=`--ess:${ESS[k-1][1]};--fill:${Math.round(f*100)}%`;
+$('#rank').textContent=`Rank ${k} ${k<6?'Gu Master':k<9?'Gu Immortal':'Venerable'}`+(k<9?`, ${['initial','middle','upper','peak'][Math.floor(f*4)]} stage`:'');
+$('#ess').textContent=ESS[k-1][0]+' essence. '+(next?`Books needed for Rank ${k+1}: ${Math.ceil(k*B.length/8)-d||1}.`:'Every Gu on your shelf is refined.');
+$('#boom').textContent=last&&k>last?`Breakthrough! You have reached Rank ${k}.`:'';
+last=k}
+function build(){
+compose();
+$('#pairs').innerHTML=PAIRS.map(p=>`<li>${p[2]}</li>`).join('')||'<li>None yet.</li>';
+$('#main').innerHTML=PH.map((name,i)=>`<section><h2>${['Ranks 1–3: Opening the aperture','Ranks 3–5: Refining Gu','Ranks 6–9: Immortal ascension'][i]} <small>Phase ${i+1}: ${name}</small></h2><div class="grid">${B.filter(b=>b.p==i+1).map(b=>`<article class="card" id="b${b.n}" data-n="${b.n}" style="--c:${b.c}">
+<div class="meta">Book ${b.pos}, Phase ${b.p}, ${DF[b.d]}${b.d=='D'?' (tribulation)':''}. ${b.h?`About ${days(b,45)}–${days(b,30)} days at 30–45 min.`:'One entry a day; not added to the timeline.'}</div>
+<div class="gu">${b.gu}</div>
+<input class="t" data-f="t" aria-label="Title"><input class="a" data-f="a" aria-label="Author">
+<div class="meta eta"></div>
+<p><b>Why here:</b> ${b.w}</p><p><b>Extract:</b> ${b.m||'Not in the built-in catalogue.'}</p><p><b>Practise:</b> ${b.x}</p>
+${b.u?`<p class="note">Note: ${b.u}</p>`:''}${PAIRS.filter(p=>p[0]==b.n||p[1]==b.n).map(p=>`<p class="note">${p[2]}</p>`).join('')}
+<div class="row"><select data-f="s" aria-label="Status">${ST.map((s,j)=>`<option value="${s}">${SL[j]}</option>`).join('')}</select><label><input type="checkbox" data-f="pr"> Fed the Gu (practised the action)</label></div>
+<details><summary>Seclusion notes (10-minute checkpoint)</summary><label>Key ideas<textarea data-f="k"></textarea></label><label>What changed in my routine<textarea data-f="r"></textarea></label><label>Worth rereading? <select data-f="rr"><option value="">Not set</option><option>Yes</option><option>No</option><option>Maybe</option></select></label></details><button data-del="${b.n}">Remove book</button></article>`).join('')}</div></section>`).join('');
+document.querySelectorAll('[data-f]').forEach(e=>{const b=B.find(x=>x.n==e.closest('.card').dataset.n),f=e.dataset.f,v=g(b.n);
+if(f=='pr')e.checked=!!v.pr;else e.value=f=='t'?T(b):f=='a'?A(b):f=='s'?status(b.n):v[f]||''});
+if(!B.length)$('#main').innerHTML='<p class="panel">Your library is empty. Scan a photo of your books to begin.</p>';
+$('#min').value=S.min;theme();update()}
+function update(){
+$('#list').innerHTML=B.map(b=>`<li>${esc(T(b)||'[unclear]')}${A(b)?', '+esc(A(b)):''}${b.chk&&g(b.n).t===undefined?' <b>[unclear: best guess, please check]</b>':''}</li>`).join('');
+$('#chk').textContent=`Check your list: ${B.length} books, ${B.filter(b=>b.chk&&g(b.n).t===undefined).length} to confirm`;
+$('#shelf').innerHTML=B.map(b=>`<button class="${done(b)?'done':''}" style="--c:${b.c};height:${28+Math.sqrt(b.h||8)*11}px" data-go="${b.n}" title="${b.pos}. ${esc(T(b))}" aria-label="${b.pos}. ${esc(T(b))}"></button>`).join('');
+$('#stats').innerHTML=['Overall',...PH].map((name,i)=>{const L=B.filter(b=>!i||b.p==i),d=L.filter(done).length,pr=L.filter(b=>g(b.n).pr).length,pc=Math.round(d/(L.length||1)*100);
+return`<div><b>${name}</b><progress max="${L.length||1}" value="${d}"></progress>${d} of ${L.length} done (${pc}%), ${pr} Gu fed</div>`}).join('');
+cultivate();
+let cum=0;const m=S.min,Q=[];
+B.forEach(b=>{const el=$('#b'+b.n+' .eta');el.textContent=done(b)?'Done':'';
+if(b.h&&!done(b)){const from=cum;cum+=b.h*60;Q.push({b,from,to:cum});el.textContent=`At ${m} min a day: ${days(b,m)} days, finish about ${date(Math.ceil(cum/m)-1)}`}});
+const total=Math.ceil(cum/m),W=7*m;
+$('#finish').textContent=total?`${total} days left; finish about ${date(total-1)}`:B.length?'All scheduled books are done.':'';
+$('#weeks').innerHTML=Array.from({length:Math.ceil(cum/W)},(_,w)=>`<li><b>Week ${w+1}</b> (from ${date(w*7)}): ${Q.filter(q=>q.from<(w+1)*W&&q.to>w*W).map(q=>esc(T(q.b))+(q.to<=(w+1)*W?' (finish)':'')).join('; ')}</li>`).join('');
+filter()}
+function filter(){const q=$('#q').value.toLowerCase();
+B.forEach(b=>$('#b'+b.n).hidden=!((F.p=='All'||F.p==b.p)&&(F.s=='All'||F.s==status(b.n))&&(F.d=='All'||F.d==DF[b.d])&&[T(b),A(b),b.w,b.m,b.x].join(' ').toLowerCase().includes(q)));
+document.querySelectorAll('main section').forEach(s=>s.hidden=!s.querySelector('.card:not([hidden])'))}
+function theme(){document.documentElement.dataset.theme=S.theme||'dark'}
+$('#filters').innerHTML=[['p','Phase',[1,2,3]],['s','Status',ST],['d','Difficulty',Object.values(DF)]].map(([k,name,o])=>`<div class="row" style="margin-top:8px"><b>${name}</b>${['All',...o].map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${v=='All'}">${SL[ST.indexOf(v)]||v}</button>`).join('')}</div>`).join('');
+$('#filters').onclick=e=>{const{k,v}=e.target.dataset;if(!k)return;F[k]=v;document.querySelectorAll(`[data-k="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v==v));filter()};
+$('#main').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;g(e.target.closest('.card').dataset.n)[f]=f=='pr'?e.target.checked:e.target.value;save();if(['s','pr','t','a'].includes(f))update()});
+$('#q').oninput=filter;
+$('#min').onchange=e=>{S.min=Math.min(300,Math.max(5,Math.round(+e.target.value)||30));e.target.value=S.min;save();update()};
+$('#shelf').onclick=e=>{const n=e.target.dataset.go;if(!n)return;if($('#b'+n).hidden){$('#q').value='';document.querySelectorAll('[data-v=All]').forEach(x=>x.click())}$('#b'+n).scrollIntoView({behavior:'smooth'})};
+$('#theme').onclick=()=>{S.theme=document.documentElement.dataset.theme=='dark'?'light':'dark';theme();save()};
+$('#exp').onclick=()=>{if(window.Android)return Android.save(JSON.stringify(S,null,2));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='reading-roadmap-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return;
+try{const d=JSON.parse(await file.text());if(!d||typeof d.b!='object'||!d.b||Object.values(d.b).some(v=>!v||typeof v!='object')||!Array.isArray(d.lib))throw 0;
+if(!confirm('Replace your current progress with this backup?'))return;
+S={min:Math.min(300,Math.max(5,+d.min||30)),theme:d.theme=='dark'||d.theme=='light'?d.theme:'',b:d.b,lib:d.lib.filter(l=>l&&/^[a-z0-9]+$/.test(l.id)).map(l=>({id:l.id,k:Number.isInteger(l.k)?l.k:-1,title:String(l.title||'').slice(0,200),chk:!!l.chk}))};save();build()}catch(x){alert('That file is not a roadmap backup.')}finally{e.target.value=''}};
+const say=t=>$('#msg').textContent=t,uid=()=>Math.random().toString(36).slice(2,10);
+let busy=false,maybe=[];
+const chips=()=>$('#maybe').innerHTML=maybe.length?'Also seen, tap to add if it is a book: '+maybe.map((t,i)=>`<button data-add="${i}">${esc(t)}</button>`).join(''):'';
+async function scan(file){
+if(busy)return;busy=true;$('#cam').disabled=$('#gal').disabled=true;const url=URL.createObjectURL(file);
+try{const im=new Image();im.src=url;await im.decode();
+const res=findBooks(await readShelf(im,say)),fresh=$('#fresh').checked;
+if(!res.found.length&&!res.maybe.length)say('No books recognised. Move closer so 5 to 10 spines fill the frame.');
+else{if(fresh&&res.found.length&&(!S.lib.length||confirm('Replace your current library?'))){S.lib=[];S.b={};$('#fresh').checked=false}
+let n=0;for(const f of res.found)if(!S.lib.some(l=>l.k==f.k)){S.lib.push({id:uid(),k:f.k,chk:!f.sure});n++}
+maybe=res.maybe;save();build();chips();say(`Added ${n} ${n==1?'book':'books'}. Scan again for any that are missing.`)}
+}catch(e){say('Scan failed: '+(e.message||e))}
+finally{URL.revokeObjectURL(url);busy=false;$('#cam').disabled=$('#gal').disabled=false}}
+for(const n of['cam','gal']){$('#'+n).onclick=()=>$('#'+n+'f').click();$('#'+n+'f').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)}}
+$('#maybe').onclick=e=>{const i=e.target.dataset.add;if(i===undefined)return;S.lib.push({id:uid(),k:-1,title:maybe[i],chk:true});maybe.splice(i,1);save();build();chips()};
+$('#main').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id||!confirm('Remove this book and its notes?'))return;S.lib=S.lib.filter(l=>l.id!=id);delete S.b[id];save();build()});
+build();
+</script></body></html>
